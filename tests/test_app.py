@@ -125,6 +125,17 @@ class TestLaunchFrameApp(unittest.TestCase):
         self.assertEqual(cfg.get("outputDirectory"), "public")
         self.assertTrue(isinstance(cfg.get("headers"), list) and len(cfg["headers"]) > 0)
 
+    def test_all_studio_dom_ids_exist_in_app_html(self):
+        import re
+        with open(os.path.join(ROOT_DIR, "public", "app.html"), "r", encoding="utf-8") as f:
+            html = f.read()
+        with open(os.path.join(ROOT_DIR, "public", "js", "studio.js"), "r", encoding="utf-8") as f:
+            js = f.read()
+        referenced_ids = set(re.findall(r'getElementById\("([^"]+)"\)', js))
+        self.assertGreater(len(referenced_ids), 10)
+        for dom_id in referenced_ids:
+            self.assertIn(f'id="{dom_id}"', html, f"Missing id={dom_id} in app.html")
+
 
 if __name__ == "__main__":
     unittest.main()
