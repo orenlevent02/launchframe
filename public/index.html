@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaunchFrame — Turn Screenshots into High-Converting Launch Assets</title>
+  <meta name="description" content="Beautify screenshots, add macOS frames, mesh gradients, and headlines for Product Hunt, X, and LinkedIn in seconds. 100% browser-based." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="LaunchFrame — Turn Screenshots into Launch-Ready Visuals" />
+  <meta property="og:description" content="Paste any screenshot, wrap it in a macOS or glass frame, add studio mesh gradients, and export for Product Hunt, X, and LinkedIn in 15 seconds." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LaunchFrame — Instant Screenshot &amp; Mockup Studio" />
+  <meta name="twitter:description" content="Zero Figma required. 100% browser-based &amp; private." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='14' fill='white'>LF</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/main.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">LF</span>
+        <span>LaunchFrame</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="/app.html">Open Studio</a>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a href="/app.html" class="btn btn-primary">Launch Studio Free</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div class="hero-pill">✨ Built for Indie Hackers, SaaS Founders &amp; Creators</div>
+      <h1>Turn raw screenshots into <span>launch-ready</span> visuals in seconds.</h1>
+      <p>
+        Paste any screenshot, wrap it in a crisp macOS or glass frame, add studio mesh gradients and headlines, and export for Product Hunt, X, and LinkedIn.
+      </p>
+      <div class="hero-actions">
+        <a href="/app.html" class="btn btn-primary btn-lg">Open Studio Free — No Sign-Up</a>
+        <a href="#pricing" class="btn btn-secondary btn-lg">Get Pro Lifetime ($19)</a>
+      </div>
+      <div class="hero-note">100% private &amp; browser-based. Your screenshots never leave your device.</div>
+
+      <div class="preview-wrap">
+        <canvas id="heroPreviewCanvas"></canvas>
+      </div>
+    </div>
+  </header>
+
+  <section id="features" class="section">
+    <div class="container">
+      <div class="section-title">
+        <h2>Everything you need to ship visuals faster</h2>
+        <p>Skip Figma boilerplate. Go from raw screenshot to Product Hunt gallery in 15 seconds.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-icon">📐</div>
+          <h3>Platform-Ready Presets</h3>
+          <p>One-click sizing for Product Hunt (1270×760), X/Twitter (1600×900), LinkedIn OG (1200×630), and Instagram.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎨</div>
+          <h3>Studio Mesh &amp; Grain</h3>
+          <p>Curated multi-stop gradients, subtle film grain, and diagonal glass glare that make any UI look like a million-dollar SaaS.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Paste &amp; Export Instantly</h3>
+          <p>Press Cmd+V anywhere in the studio to paste from your clipboard, tweak padding &amp; shadows, and copy or download 2x Retina PNG.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="section">
+    <div class="container">
+      <div class="section-title">
+        <h2>Simple, founder-friendly pricing</h2>
+        <p>Start free forever. Pay once to unlock 4K Retina exports and remove watermarks.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Free Starter</h3>
+          <p style="color:var(--text-muted); font-size:14px;">Great for quick social posts</p>
+          <div class="price-tag">
+            <span class="price-amount">$0</span>
+            <span style="color:var(--text-muted);">forever</span>
+          </div>
+          <ul class="price-list">
+            <li>✓ All studio gradients &amp; macOS frames</li>
+            <li>✓ Product Hunt, X &amp; LinkedIn presets</li>
+            <li>✓ 1x PNG download &amp; clipboard copy</li>
+            <li>• Includes subtle LaunchFrame badge</li>
+          </ul>
+          <a href="/app.html" class="btn btn-secondary">Start Free Now</a>
+        </div>
+
+        <div class="price-card featured">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>Pro Lifetime</h3>
+            <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(99,102,241,0.25); color:#c7d2fe;">EARLY BIRD</span>
+          </div>
+          <p style="color:var(--text-muted); font-size:14px;">Pay once, own it forever</p>
+          <div class="price-tag">
+            <span class="price-amount" id="proPrice">$19</span>
+            <span class="price-strike" id="anchorPrice">$49</span>
+            <span style="color:var(--text-muted);">one-time</span>
+          </div>
+          <ul class="price-list">
+            <li>✓ Everything in Free</li>
+            <li>✓ <strong>Zero watermark</strong> on all exports</li>
+            <li>✓ <strong>2x / 4K Retina PNG</strong> exports</li>
+            <li>✓ Headline, subheadline &amp; launch badge overlays</li>
+            <li>✓ All future frames &amp; presets included</li>
+          </ul>
+          <a href="#" id="heroBuyBtn" class="btn btn-primary">Get Lifetime Access — $19</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      LaunchFrame — Built for makers who ship. <a href="/app.html" style="text-decoration:underline; margin-left:8px;">Open Studio</a>
+    </div>
+  </footer>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/presets.js"></script>
+  <script src="/js/renderer.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const cfg = window.LAUNCHFRAME_CONFIG;
+      const buyBtn = document.getElementById("heroBuyBtn");
+      if (buyBtn) {
+        if (cfg.isCheckoutConfigured()) {
+          buyBtn.href = cfg.CHECKOUT_URL;
+        } else {
+          buyBtn.href = "/app.html";
+          buyBtn.textContent = "Try Studio Free & Unlock Pro";
+        }
+      }
+      const proPrice = document.getElementById("proPrice");
+      const anchorPrice = document.getElementById("anchorPrice");
+      if (proPrice) proPrice.textContent = cfg.PRICING.PRO_PRICE;
+      if (anchorPrice) anchorPrice.textContent = cfg.PRICING.ANCHOR_PRICE;
+
+      const canvas = document.getElementById("heroPreviewCanvas");
+      if (canvas) {
+        const sample = window.LAUNCHFRAME_RENDERER.generateSampleDashboard();
+        window.LAUNCHFRAME_RENDERER.renderToCanvas(
+          canvas,
+          sample,
+          {
+            ...window.LAUNCHFRAME_PRESETS.DEFAULT_STATE,
+            badgeText: "✨ Shipped with LaunchFrame",
+            headline: "Your SaaS, ready for Product Hunt.",
+            subheadline: "Zero Figma required. Paste, style, and export in 15 seconds.",
+          },
+          { exportScale: Math.min(2, window.devicePixelRatio || 1), isPro: true }
+        );
+      }
+    });
+  </script>
+</body>
+</html>

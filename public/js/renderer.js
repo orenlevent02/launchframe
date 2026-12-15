@@ -1,0 +1,501 @@
+/**
+ * High-DPI Canvas2D Rendering Engine for LaunchFrame
+ */
+(function () {
+  let noisePatternCanvas = null;
+
+  function getNoiseCanvas() {
+    if (noisePatternCanvas) return noisePatternCanvas;
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    const imgData = ctx.createImageData(128, 128);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.floor(Math.random() * 255);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 14; // subtle grain
+    }
+    ctx.putImageData(imgData, 0, 0);
+    noisePatternCanvas = c;
+    return c;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  function drawBackground(ctx, width, height, state) {
+    const presets = window.LAUNCHFRAME_PRESETS.BACKGROUNDS;
+    if (state.backgroundId === "custom") {
+      ctx.fillStyle = state.customColor || "#6366f1";
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+
+    const bg = presets.find((b) => b.id === state.backgroundId) || presets[0];
+    if (bg.type === "transparent") {
+      ctx.clearRect(0, 0, width, height);
+      return;
+    }
+
+    if (bg.type === "solid") {
+      ctx.fillStyle = bg.colors[0];
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+
+    // Base linear gradient
+    const angleRad = ((bg.angle || 135) * Math.PI) / 180;
+    const x1 = width / 2 - (Math.cos(angleRad) * width) / 2;
+    const y1 = height / 2 - (Math.sin(angleRad) * height) / 2;
+    const x2 = width / 2 + (Math.cos(angleRad) * width) / 2;
+    const y2 = height / 2 + (Math.sin(angleRad) * height) / 2;
+
+    const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+    bg.colors.forEach((col, idx) => {
+      grad.addColorStop(idx / Math.max(1, bg.colors.length - 1), col);
+    });
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Add soft radial mesh blooms for mesh presets
+    if (bg.type === "mesh" && bg.colors.length >= 3) {
+      const blooms = [
+        { cx: width * 0.2, cy: height * 0.25, r: width * 0.55, color: bg.colors[2] },
+        { cx: width * 0.82, cy: height * 0.78, r: width * 0.6, color: bg.colors[bg.colors.length - 1] },
+      ];
+      blooms.forEach((b) => {
+        const rg = ctx.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, b.r);
+        rg.addColorStop(0, b.color + "88");
+        rg.addColorStop(1, b.color + "00");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, width, height);
+      });
+    }
+  }
+
+  function isHexLight(hex) {
+    if (!hex || !hex.startsWith("#") || (hex.length !== 7 && hex.length !== 4)) return false;
+    let r, g, b;
+    if (hex.length === 4) {
+      r = parseInt(hex[1] + hex[1], 16);
+      g = parseInt(hex[2] + hex[2], 16);
+      b = parseInt(hex[3] + hex[3], 16);
+    } else {
+      r = parseInt(hex.slice(1, 3), 16);
+      g = parseInt(hex.slice(3, 5), 16);
+      b = parseInt(hex.slice(5, 7), 16);
+    }
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.65;
+  }
+
+  function resolveTextColor(state) {
+    if (state.textColorMode === "light") return "#ffffff";
+    if (state.textColorMode === "dark") return "#0f172a";
+    if (state.backgroundId === "custom") {
+      return isHexLight(state.customColor) ? "#0f172a" : "#ffffff";
+    }
+    const presets = window.LAUNCHFRAME_PRESETS.BACKGROUNDS;
+    const bg = presets.find((b) => b.id === state.backgroundId);
+    return bg && bg.isLight ? "#0f172a" : "#ffffff";
+  }
+
+  function computeHeaderReserve(state) {
+    let h = 0;
+    if (state.badgeText) h += 44;
+    if (state.headline) h += 48;
+    if (state.subheadline) h += 36;
+    return h > 0 ? h + 24 : 0;
+  }
+
+  function getCanvasDimensions(state, image) {
+    const sizePreset = window.LAUNCHFRAME_PRESETS.CANVAS_SIZES.find(
+      (s) => s.id === state.canvasSize
+    );
+    if (sizePreset && sizePreset.id !== "auto") {
+      return { width: sizePreset.width, height: sizePreset.height };
+    }
+    if (image) {
+      const headerReserve = computeHeaderReserve(state);
+      const w = Math.max(800, Math.min(1800, image.width + state.padding * 2));
+      const h = Math.max(540, Math.min(1480, image.height + state.padding * 2 + headerReserve));
+      return { width: w, height: h };
+    }
+    return { width: 1270, height: 760 };
+  }
+
+  function renderToCanvas(canvas, image, state, options = {}) {
+    const exportScale = options.exportScale || 1;
+    const isPro = Boolean(options.isPro);
+    const { width, height } = getCanvasDimensions(state, image);
+
+    canvas.width = Math.round(width * exportScale);
+    canvas.height = Math.round(height * exportScale);
+
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.scale(exportScale, exportScale);
+
+    // 1. Background
+    drawBackground(ctx, width, height, state);
+
+    // 2. Optional grain/noise
+    if (state.showNoise && state.backgroundId !== "transparent") {
+      const pattern = ctx.createPattern(getNoiseCanvas(), "repeat");
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+
+    // 3. Optional Header (Badge + Headline + Subheadline)
+    let topOffset = 0;
+    const hasHeader = Boolean(state.headline || state.subheadline || state.badgeText);
+    if (hasHeader) {
+      const ink = resolveTextColor(state);
+      const isDarkInk = ink === "#0f172a";
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      let cursorY = Math.max(36, state.padding * 0.55);
+
+      if (state.badgeText) {
+        ctx.font = "600 14px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+        const textW = ctx.measureText(state.badgeText).width;
+        const pillW = textW + 28;
+        const pillH = 28;
+        const pillX = width / 2 - pillW / 2;
+        roundRectPath(ctx, pillX, cursorY, pillW, pillH, 14);
+        ctx.fillStyle = isDarkInk ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.16)";
+        ctx.fill();
+        ctx.strokeStyle = isDarkInk ? "rgba(15, 23, 42, 0.16)" : "rgba(255, 255, 255, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = ink;
+        ctx.fillText(state.badgeText, width / 2, cursorY + pillH / 2 + 1);
+        cursorY += pillH + 16;
+      }
+
+      if (state.headline) {
+        ctx.font = "800 38px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = ink;
+        ctx.fillText(state.headline, width / 2, cursorY + 20, width - 80);
+        cursorY += 46;
+      }
+
+      if (state.subheadline) {
+        ctx.font = "500 18px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = isDarkInk ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.80)";
+        ctx.fillText(state.subheadline, width / 2, cursorY + 12, width - 100);
+        cursorY += 34;
+      }
+
+      topOffset = cursorY + 10;
+      ctx.restore();
+    }
+
+    // 4. Mockup + Screenshot
+    if (image) {
+      const pad = state.padding;
+      const availW = Math.max(120, width - pad * 2);
+      const availH = Math.max(120, height - Math.max(pad, topOffset) - pad);
+
+      const isMac = state.frame === "macos-dark" || state.frame === "macos-light";
+      const isGlass = state.frame === "glass";
+      const barH = isMac ? 38 : 0;
+      const bezel = isGlass ? 12 : 0;
+
+      const imgAspect = image.width / image.height;
+      let targetW = availW * (state.scale / 100);
+      let targetH = (targetW - bezel * 2) / imgAspect + barH + bezel * 2;
+
+      if (targetH > availH * (state.scale / 100)) {
+        targetH = availH * (state.scale / 100);
+        const innerH = Math.max(40, targetH - barH - bezel * 2);
+        targetW = innerH * imgAspect + bezel * 2;
+      }
+
+      const boxX = (width - targetW) / 2;
+      const boxY = Math.max(pad, topOffset) + (availH - targetH) / 2;
+      const radius = state.borderRadius;
+
+      // Drop shadow
+      ctx.save();
+      const shadowAlpha = Math.min(0.75, (state.shadowIntensity / 100) * 0.65);
+      ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
+      ctx.shadowBlur = Math.max(0, state.shadowIntensity * 0.9);
+      ctx.shadowOffsetY = Math.max(0, state.shadowIntensity * 0.35);
+
+      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
+      if (isGlass) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      } else if (state.frame === "macos-light") {
+        ctx.fillStyle = "#ffffff";
+      } else {
+        ctx.fillStyle = "#111318";
+      }
+      ctx.fill();
+      ctx.restore();
+
+      // Clip outer mockup box
+      ctx.save();
+      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
+      ctx.clip();
+
+      // Draw macOS top bar if selected
+      if (isMac) {
+        const isDark = state.frame === "macos-dark";
+        ctx.fillStyle = isDark ? "#1c1e26" : "#f1f5f9";
+        ctx.fillRect(boxX, boxY, targetW, barH);
+
+        // Traffic lights
+        const dotY = boxY + barH / 2;
+        const dots = ["#ff5f57", "#febc2e", "#28c840"];
+        dots.forEach((col, i) => {
+          ctx.beginPath();
+          ctx.arc(boxX + 18 + i * 18, dotY, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+        });
+
+        // Window title / URL pill
+        if (state.windowTitle) {
+          ctx.font = "500 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+          const titleW = Math.min(targetW * 0.45, Math.max(140, ctx.measureText(state.windowTitle).width + 32));
+          const pillX = boxX + targetW / 2 - titleW / 2;
+          const pillY = boxY + 8;
+          roundRectPath(ctx, pillX, pillY, titleW, barH - 16, 6);
+          ctx.fillStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
+          ctx.fill();
+
+          ctx.fillStyle = isDark ? "rgba(255,255,255,0.55)" : "rgba(15,23,42,0.6)";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.windowTitle, boxX + targetW / 2, dotY + 0.5, titleW - 16);
+        }
+
+        // Bottom hairline
+        ctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
+        ctx.fillRect(boxX, boxY + barH - 1, targetW, 1);
+      }
+
+      // Draw user screenshot
+      const imgX = boxX + bezel;
+      const imgY = boxY + barH + bezel;
+      const imgW = targetW - bezel * 2;
+      const imgH = targetH - barH - bezel * 2;
+
+      if (isGlass) {
+        ctx.save();
+        roundRectPath(ctx, imgX, imgY, imgW, imgH, Math.max(4, radius - 6));
+        ctx.clip();
+        ctx.drawImage(image, imgX, imgY, imgW, imgH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(image, imgX, imgY, imgW, imgH);
+      }
+
+      // Subtle diagonal glass glare
+      if (state.showGlare) {
+        const glare = ctx.createLinearGradient(boxX, boxY, boxX + targetW * 0.65, boxY + targetH * 0.65);
+        glare.addColorStop(0, "rgba(255, 255, 255, 0.10)");
+        glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
+        glare.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = glare;
+        ctx.fillRect(boxX, boxY, targetW, targetH);
+      }
+
+      ctx.restore();
+
+      // Crisp outer 1px border
+      ctx.save();
+      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
+      ctx.strokeStyle =
+        state.frame === "macos-light"
+          ? "rgba(15, 23, 42, 0.14)"
+          : "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Free tier watermark (removed when Pro is active)
+    if (!isPro) {
+      const text = (window.LAUNCHFRAME_CONFIG && window.LAUNCHFRAME_CONFIG.WATERMARK_TEXT) || "Made with LaunchFrame";
+      ctx.save();
+      ctx.font = "600 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 22;
+      const ph = 26;
+      const px = width - pw - 18;
+      const py = height - ph - 16;
+
+      roundRectPath(ctx, px, py, pw, ph, 13);
+      ctx.fillStyle = "rgba(9, 9, 11, 0.68)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+      ctx.restore();
+    }
+
+    ctx.restore();
+    return { width, height };
+  }
+
+  /**
+   * Generates a crisp synthetic SaaS dashboard image so users can test immediately
+   */
+  function generateSampleDashboard() {
+    const c = document.createElement("canvas");
+    c.width = 1120;
+    c.height = 680;
+    const ctx = c.getContext("2d");
+
+    // Dark dashboard background
+    ctx.fillStyle = "#0b0f19";
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Sidebar
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0, 0, 220, c.height);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillRect(219, 0, 1, c.height);
+
+    // Logo in sidebar
+    roundRectPath(ctx, 24, 24, 28, 28, 8);
+    ctx.fillStyle = "#6366f1";
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 16px Inter, sans-serif";
+    ctx.fillText("PulseMetrics", 64, 44);
+
+    // Sidebar nav items
+    const navItems = ["Overview", "Revenue MRR", "Customers", "Funnels", "Experiments", "Settings"];
+    navItems.forEach((item, i) => {
+      const y = 96 + i * 44;
+      if (i === 0) {
+        roundRectPath(ctx, 16, y - 16, 188, 36, 8);
+        ctx.fillStyle = "rgba(99, 102, 241, 0.18)";
+        ctx.fill();
+      }
+      ctx.fillStyle = i === 0 ? "#a5b4fc" : "#9ca3af";
+      ctx.font = "500 14px Inter, sans-serif";
+      ctx.fillText(item, 32, y + 6);
+    });
+
+    // Header
+    ctx.fillStyle = "#f9fafb";
+    ctx.font = "700 22px Inter, sans-serif";
+    ctx.fillText("Revenue & Growth Overview", 256, 48);
+
+    ctx.fillStyle = "#9ca3af";
+    ctx.font = "400 13px Inter, sans-serif";
+    ctx.fillText("Last 30 days • Real-time Stripe & Lemon Squeezy sync", 256, 72);
+
+    // 3 KPI Cards
+    const kpis = [
+      { label: "Monthly Recurring Revenue", val: "$48,920", delta: "+24.8%", color: "#10b981" },
+      { label: "Active Paid Users", val: "1,842", delta: "+18.2%", color: "#10b981" },
+      { label: "Trial-to-Paid Conversion", val: "14.6%", delta: "+3.1%", color: "#818cf8" },
+    ];
+    kpis.forEach((k, idx) => {
+      const x = 256 + idx * 276;
+      const y = 104;
+      roundRectPath(ctx, x, y, 256, 116, 12);
+      ctx.fillStyle = "#111827";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "500 13px Inter, sans-serif";
+      ctx.fillText(k.label, x + 20, y + 32);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 28px Inter, sans-serif";
+      ctx.fillText(k.val, x + 20, y + 72);
+
+      ctx.fillStyle = k.color;
+      ctx.font = "600 13px Inter, sans-serif";
+      ctx.fillText(k.delta + " vs last mo", x + 20, y + 98);
+    });
+
+    // Main Chart Card
+    roundRectPath(ctx, 256, 244, 808, 396, 14);
+    ctx.fillStyle = "#111827";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3f4f6";
+    ctx.font = "600 16px Inter, sans-serif";
+    ctx.fillText("Net New MRR Trajectory", 284, 282);
+
+    // Chart grid + area curve
+    const chartX = 290;
+    const chartY = 320;
+    const chartW = 740;
+    const chartH = 260;
+
+    for (let g = 0; g <= 4; g++) {
+      const gy = chartY + (chartH / 4) * g;
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.fillRect(chartX, gy, chartW, 1);
+    }
+
+    const points = [0.78, 0.72, 0.65, 0.68, 0.55, 0.48, 0.51, 0.38, 0.32, 0.24, 0.18, 0.10];
+    ctx.beginPath();
+    points.forEach((p, idx) => {
+      const px = chartX + (chartW / (points.length - 1)) * idx;
+      const py = chartY + chartH * p;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = "#818cf8";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Fill area under curve
+    ctx.lineTo(chartX + chartW, chartY + chartH);
+    ctx.lineTo(chartX, chartY + chartH);
+    ctx.closePath();
+    const areaGrad = ctx.createLinearGradient(0, chartY, 0, chartY + chartH);
+    areaGrad.addColorStop(0, "rgba(129, 140, 248, 0.35)");
+    areaGrad.addColorStop(1, "rgba(129, 140, 248, 0.0)");
+    ctx.fillStyle = areaGrad;
+    ctx.fill();
+
+    return c;
+  }
+
+  window.LAUNCHFRAME_RENDERER = {
+    renderToCanvas,
+    generateSampleDashboard,
+  };
+})();

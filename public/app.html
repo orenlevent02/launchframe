@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaunchFrame Studio — Screenshot &amp; Mockup Editor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='14' fill='white'>LF</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/main.css" />
+  <link rel="stylesheet" href="/styles/studio.css" />
+</head>
+<body class="studio-body">
+  <header class="studio-topbar">
+    <div class="topbar-left">
+      <a href="/" class="brand" style="font-size:16px;">
+        <span class="brand-mark" style="width:24px;height:24px;font-size:12px;">LF</span>
+        <span>LaunchFrame</span>
+      </a>
+      <span id="proStatusBadge" class="status-pill free">FREE PLAN</span>
+      <span id="dimBadge" class="dim-badge">1270 × 760px</span>
+    </div>
+
+    <div class="topbar-right">
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <button type="button" id="uploadBtn" class="btn btn-secondary">Upload Image</button>
+      <button type="button" id="sampleBtn" class="btn btn-secondary">Sample UI</button>
+      <button type="button" id="copyBtn" class="btn btn-secondary">Copy</button>
+      <select id="exportFormatSelect" aria-label="Export format" style="width:auto;padding:8px 10px;">
+        <option value="image/png">PNG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+      <button type="button" id="export1xBtn" class="btn btn-secondary">Export 1x</button>
+      <button type="button" id="export2xBtn" class="btn btn-primary">Export 2x HD</button>
+      <button type="button" id="openUpgradeBtn" class="btn btn-secondary" style="border-color: rgba(99,102,241,0.5);">Unlock Pro ($19)</button>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <aside class="sidebar">
+      <div class="panel-group">
+        <div class="panel-title">Canvas &amp; Platform</div>
+        <div class="control-row">
+          <label class="control-label" for="canvasSizeSelect">Aspect Ratio</label>
+          <select id="canvasSizeSelect"></select>
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="frameSelect">Device / Window Frame</label>
+          <select id="frameSelect"></select>
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="windowTitleInput">Browser URL / Title</label>
+          <input type="text" id="windowTitleInput" placeholder="app.yoursaas.com" />
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <div class="panel-title">Background</div>
+        <div id="bgGrid" class="swatch-grid"></div>
+        <div class="toggle-row" style="margin-top:4px;">
+          <span>Custom Solid Color</span>
+          <input type="color" id="customColorInput" style="width:36px;height:26px;border:none;background:none;cursor:pointer;" />
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <div class="panel-title">Geometry &amp; Lighting</div>
+        <div class="control-row">
+          <div class="control-label"><span>Padding</span><span id="paddingVal" class="val">72px</span></div>
+          <input type="range" id="paddingRange" min="16" max="160" step="4" />
+        </div>
+        <div class="control-row">
+          <div class="control-label"><span>Scale</span><span id="scaleVal" class="val">100%</span></div>
+          <input type="range" id="scaleRange" min="60" max="115" step="1" />
+        </div>
+        <div class="control-row">
+          <div class="control-label"><span>Corner Radius</span><span id="radiusVal" class="val">16px</span></div>
+          <input type="range" id="radiusRange" min="0" max="36" step="2" />
+        </div>
+        <div class="control-row">
+          <div class="control-label"><span>Shadow Depth</span><span id="shadowVal" class="val">65%</span></div>
+          <input type="range" id="shadowRange" min="0" max="100" step="5" />
+        </div>
+        <div class="toggle-row">
+          <span>Film Grain / Noise</span>
+          <input type="checkbox" id="noiseToggle" />
+        </div>
+        <div class="toggle-row">
+          <span>Glass Glare Reflection</span>
+          <input type="checkbox" id="glareToggle" />
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <div class="panel-title">Launch Copy Overlay</div>
+        <div class="control-row">
+          <label class="control-label" for="badgeTextInput">Pill Badge</label>
+          <input type="text" id="badgeTextInput" placeholder="✨ New v2.0 Release" />
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="headlineInput">Headline</label>
+          <input type="text" id="headlineInput" placeholder="Ship faster with..." />
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="subheadlineInput">Subheadline</label>
+          <input type="text" id="subheadlineInput" placeholder="Optional subtitle" />
+        </div>
+        <div class="control-row">
+          <label class="control-label" for="textColorModeSelect">Text Contrast</label>
+          <select id="textColorModeSelect">
+            <option value="auto">Auto (Adaptive)</option>
+            <option value="light">Light (#FFFFFF)</option>
+            <option value="dark">Dark (#0F172A)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="resetBtn" class="btn btn-secondary" style="width:100%;">Reset Settings</button>
+    </aside>
+
+    <section id="canvasViewport" class="viewport">
+      <div class="canvas-frame">
+        <canvas id="studioCanvas"></canvas>
+      </div>
+      <div class="viewport-hint">Tip: Drag &amp; drop any PNG/JPG here or press <strong>Cmd+V / Ctrl+V</strong> to paste from clipboard.</div>
+    </section>
+  </main>
+
+  <!-- Pro Upgrade & License Activation Modal -->
+  <div id="proModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size:20px;font-weight:800;">LaunchFrame Pro</h3>
+        <button type="button" id="closeModalBtn" class="modal-close">&times;</button>
+      </div>
+      <p id="proModalSubtitle" style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
+        Unlock 2x / 4K Retina exports, zero watermark, and all future frames with a one-time $19 lifetime license.
+      </p>
+
+      <a id="buyProLink" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;margin-bottom:18px;">
+        Buy Lifetime License — $19
+      </a>
+
+      <div style="border-top:1px solid var(--border);padding-top:16px;">
+        <label for="licenseKeyInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">
+          Already have a license key?
+        </label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="licenseKeyInput" placeholder="XXXX-XXXX-XXXX-XXXX" />
+          <button type="button" id="activateKeyBtn" class="btn btn-secondary">Activate</button>
+        </div>
+        <div id="licenseErrorMsg" class="error-text" style="margin-top:6px;"></div>
+        <button type="button" id="fillDemoKeyBtn" style="margin-top:8px;background:none;border:none;color:#818cf8;font-size:12px;cursor:pointer;text-decoration:underline;">
+          Use local demo key (PRO-DEMO-2026)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/presets.js"></script>
+  <script src="/js/license.js"></script>
+  <script src="/js/renderer.js"></script>
+  <script src="/js/studio.js"></script>
+</body>
+</html>
