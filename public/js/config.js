@@ -15,9 +15,9 @@
       ANCHOR_PRICE: "$49",
     },
     // Replace with your Lemon Squeezy, Gumroad, or Stripe Payment Link URL
-    CHECKOUT_URL: "https://your-store.lemonsqueezy.com/buy/launchframe-pro",
+    CHECKOUT_URL: "https://orenlevent.gumroad.com/l/yubkt",
     // Provider: "lemonsqueezy" | "gumroad" | "custom_api"
-    LICENSE_PROVIDER: "lemonsqueezy",
+    LICENSE_PROVIDER: "gumroad",
     VERIFY_ENDPOINT: "/api/verify-license",
     // Demo key is strictly restricted to localhost so it cannot be abused in production
     ALLOW_DEMO_KEY: isLocalHost,
