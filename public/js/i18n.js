@@ -30,6 +30,11 @@
       feat2_p: "Wrap desktop or mobile UIs in realistic macOS, Glass, or iPhone frames with smooth 3D perspective tilt.",
       feat3_t: "Custom Brand & 2x Export",
       feat3_p: "Press Cmd+V to paste, remove watermarks or add your own brand logo, and export crisp 2x Retina PNG/WebP.",
+      // Before / After
+      ba_title: "See the transformation in 10 seconds",
+      ba_sub: "Drag the slider to compare a raw screenshot against a LaunchFrame studio render.",
+      ba_before: "Raw Screenshot",
+      ba_after: "With LaunchFrame",
       // Use Cases
       uc_title: "Where makers use LaunchFrame",
       uc_sub: "Designed for high-converting product visuals across every channel.",
@@ -77,6 +82,7 @@
       btn_share_x: "Share on X",
       btn_reset: "Reset Settings",
       sec_canvas: "Canvas & Platform",
+      lbl_template: "1-Click Studio Template",
       lbl_aspect: "Aspect Ratio",
       lbl_frame: "Device / Window Frame",
       lbl_url: "Browser URL / Title",
@@ -126,6 +132,11 @@
       feat2_p: "Masaüstü veya mobil arayüzleri gerçekçi macOS, Glass veya iPhone çerçevelerine alıp 3D açı ver.",
       feat3_t: "Özel Marka Logosu ve 2x HD",
       feat3_p: "Cmd+V ile yapıştır, filigranı kaldırıp kendi marka logonu ekle ve 2x Retina PNG/WebP olarak indir.",
+      // Before / After
+      ba_title: "10 saniyedeki farkı kendi gözünle gör",
+      ba_sub: "Ham ekran görüntüsü ile LaunchFrame çıktısını karşılaştırmak için sürgüyü kaydır.",
+      ba_before: "Ham Ekran Görüntüsü",
+      ba_after: "LaunchFrame ile",
       // Use Cases
       uc_title: "LaunchFrame Nerelerde Kullanılır?",
       uc_sub: "Her kanalda yüksek dönüşüm getiren ürün görselleri için tasarlandı.",
@@ -173,6 +184,7 @@
       btn_share_x: "X'te Paylaş",
       btn_reset: "Ayarları Sıfırla",
       sec_canvas: "Tuval ve Platform",
+      lbl_template: "Tek Tıkla Stüdyo Şablonu",
       lbl_aspect: "En-Boy Oranı",
       lbl_frame: "Cihaz / Pencere Çerçevesi",
       lbl_url: "Tarayıcı URL / Başlık",

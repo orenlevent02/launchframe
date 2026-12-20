@@ -211,6 +211,24 @@
       });
     }
 
+    const tplSel = document.getElementById("templateSelect");
+    if (tplSel && PRESETS.TEMPLATES) {
+      PRESETS.TEMPLATES.forEach((tpl) => {
+        const opt = document.createElement("option");
+        opt.value = tpl.id;
+        opt.textContent = tpl.label;
+        tplSel.appendChild(opt);
+      });
+      tplSel.addEventListener("change", (e) => {
+        const tpl = PRESETS.TEMPLATES.find((t) => t.id === e.target.value);
+        if (!tpl) return;
+        state = { ...state, ...tpl.patch };
+        bindResetValues();
+        render();
+        showToast(`Applied template: ${tpl.label}`);
+      });
+    }
+
     const sizeSel = document.getElementById("canvasSizeSelect");
     if (sizeSel) {
       PRESETS.CANVAS_SIZES.forEach((s) => {

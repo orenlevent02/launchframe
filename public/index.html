@@ -100,6 +100,26 @@
     </div>
   </section>
 
+  <section class="section" style="padding-top:20px;">
+    <div class="container">
+      <div class="section-title">
+        <h2 data-i18n="ba_title">See the transformation in 10 seconds</h2>
+        <p data-i18n="ba_sub">Drag the slider to compare a raw screenshot against a LaunchFrame studio render.</p>
+      </div>
+      <div id="compareBox" class="compare-box">
+        <canvas id="beforeCanvas"></canvas>
+        <div id="compareAfter" class="compare-after">
+          <canvas id="afterCanvas"></canvas>
+        </div>
+        <span class="compare-pill left" data-i18n="ba_before">Raw Screenshot</span>
+        <span class="compare-pill right" data-i18n="ba_after">With LaunchFrame</span>
+        <div id="compareHandle" class="compare-handle">
+          <div class="compare-knob">↔</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="use-cases" class="section" style="padding-top:20px;">
     <div class="container">
       <div class="section-title">
@@ -231,8 +251,9 @@
       if (anchorPrice) anchorPrice.textContent = cfg.PRICING.ANCHOR_PRICE;
 
       const canvas = document.getElementById("heroPreviewCanvas");
+      const sample = window.LAUNCHFRAME_RENDERER.generateSampleDashboard();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (canvas) {
-        const sample = window.LAUNCHFRAME_RENDERER.generateSampleDashboard();
         window.LAUNCHFRAME_RENDERER.renderToCanvas(
           canvas,
           sample,
@@ -242,8 +263,57 @@
             headline: "Your SaaS, ready for Product Hunt.",
             subheadline: "Zero Figma required. Paste, style, and export in 15 seconds.",
           },
-          { exportScale: Math.min(2, window.devicePixelRatio || 1), isPro: true }
+          { exportScale: dpr, isPro: true }
         );
+      }
+
+      const beforeCanvas = document.getElementById("beforeCanvas");
+      const afterCanvas = document.getElementById("afterCanvas");
+      if (beforeCanvas && afterCanvas) {
+        window.LAUNCHFRAME_RENDERER.renderToCanvas(
+          beforeCanvas,
+          sample,
+          {
+            ...window.LAUNCHFRAME_PRESETS.DEFAULT_STATE,
+            canvasSize: "ph",
+            backgroundId: "pitch-black",
+            frame: "none",
+            padding: 16,
+            borderRadius: 0,
+            shadowIntensity: 0,
+            showNoise: false,
+            showGlare: false,
+          },
+          { exportScale: dpr, isPro: true }
+        );
+        window.LAUNCHFRAME_RENDERER.renderToCanvas(
+          afterCanvas,
+          sample,
+          {
+            ...window.LAUNCHFRAME_PRESETS.DEFAULT_STATE,
+            canvasSize: "ph",
+            backgroundId: "emerald-aurora",
+            frame: "macos-dark",
+            tiltAngle: -6,
+            badgeText: "✨ v2.0 Release",
+            headline: "Built to convert on first sight.",
+          },
+          { exportScale: dpr, isPro: true }
+        );
+
+        const box = document.getElementById("compareBox");
+        const afterEl = document.getElementById("compareAfter");
+        const handleEl = document.getElementById("compareHandle");
+        let dragging = false;
+        const setPos = (clientX) => {
+          const rect = box.getBoundingClientRect();
+          const pct = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100));
+          afterEl.style.clipPath = `inset(0 0 0 ${pct}%)`;
+          handleEl.style.left = `${pct}%`;
+        };
+        box.addEventListener("pointerdown", (e) => { dragging = true; setPos(e.clientX); });
+        window.addEventListener("pointermove", (e) => { if (dragging) setPos(e.clientX); });
+        window.addEventListener("pointerup", () => { dragging = false; });
       }
     });
   </script>

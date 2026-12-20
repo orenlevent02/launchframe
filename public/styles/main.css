@@ -134,9 +134,14 @@ a {
 
 /* Hero */
 .hero {
-  padding: 84px 0 56px;
+  position: relative;
+  padding: 88px 0 56px;
   text-align: center;
-  background: radial-gradient(ellipse 65% 45% at 50% 0%, rgba(99, 102, 241, 0.22), transparent);
+  background-image:
+    radial-gradient(ellipse 65% 48% at 50% 0%, rgba(99, 102, 241, 0.26), transparent),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
 .hero-pill {
@@ -235,11 +240,89 @@ a {
 }
 
 .card {
-  background: var(--bg-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent), var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   border-radius: var(--radius);
   padding: 24px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+/* Interactive Before / After Comparison Slider */
+.compare-box {
+  position: relative;
+  max-width: 940px;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.compare-box canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.compare-after {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 0 0 50%);
+}
+
+.compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.9);
+  pointer-events: none;
+}
+
+.compare-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.compare-pill {
+  position: absolute;
+  top: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(7, 8, 13, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  pointer-events: none;
+}
+
+.compare-pill.left { left: 14px; }
+.compare-pill.right { right: 14px; background: rgba(99, 102, 241, 0.85); }
 
 .card-icon {
   width: 40px;

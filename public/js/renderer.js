@@ -451,11 +451,20 @@
       if (Math.abs(tiltDeg) >= 1) {
         drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, state.shadowIntensity, state.borderRadius);
       } else {
+        // Tight contact shadow + wide ambient bloom for physical depth
+        const shadowAlpha = Math.min(0.72, (state.shadowIntensity / 100) * 0.60);
+        if (shadowAlpha > 0.02) {
+          ctx.save();
+          ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha * 0.55})`;
+          ctx.shadowBlur = Math.max(4, state.shadowIntensity * 0.25);
+          ctx.shadowOffsetY = Math.max(2, state.shadowIntensity * 0.08);
+          ctx.drawImage(mockCanvas, boxX, boxY, targetW, targetH);
+          ctx.restore();
+        }
         ctx.save();
-        const shadowAlpha = Math.min(0.75, (state.shadowIntensity / 100) * 0.65);
         ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
-        ctx.shadowBlur = Math.max(0, state.shadowIntensity * 0.9);
-        ctx.shadowOffsetY = Math.max(0, state.shadowIntensity * 0.35);
+        ctx.shadowBlur = Math.max(0, state.shadowIntensity * 0.95);
+        ctx.shadowOffsetY = Math.max(0, state.shadowIntensity * 0.36);
         ctx.drawImage(mockCanvas, boxX, boxY, targetW, targetH);
         ctx.restore();
       }
