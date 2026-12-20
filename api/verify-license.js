@@ -44,12 +44,10 @@ export default async function handler(req, res) {
 
   try {
     if (provider === "gumroad") {
-      const productId = process.env.GUMROAD_PRODUCT_ID;
-      if (!productId) {
-        return res.status(500).json({ valid: false, error: "GUMROAD_PRODUCT_ID not configured" });
-      }
+      const configuredId = (process.env.GUMROAD_PRODUCT_ID || "yubkt").trim();
+      const isShortPermalink = /^[a-z0-9_-]{3,16}$/i.test(configuredId);
       const body = new URLSearchParams({
-        product_id: productId,
+        [isShortPermalink ? "product_permalink" : "product_id"]: configuredId,
         license_key: trimmedKey,
         increment_uses_count: "false",
       });
