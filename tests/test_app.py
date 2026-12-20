@@ -147,6 +147,57 @@ class TestLaunchFrameApp(unittest.TestCase):
         _, _, renderer_body = dispatch_request("GET", "/js/renderer.js")
         self.assertIn("drawWith3DTilt", renderer_body.decode("utf-8"))
 
+    def test_i18n_keys_complete_for_en_and_tr(self):
+        import re
+        with open(os.path.join(ROOT_DIR, "public", "index.html"), "r", encoding="utf-8") as f:
+            index_html = f.read()
+        with open(os.path.join(ROOT_DIR, "public", "app.html"), "r", encoding="utf-8") as f:
+            app_html = f.read()
+        with open(os.path.join(ROOT_DIR, "public", "js", "i18n.js"), "r", encoding="utf-8") as f:
+            i18n_js = f.read()
+
+        used_keys = set(re.findall(r'data-i18n="([^"]+)"', index_html + app_html))
+        self.assertGreater(len(used_keys), 30)
+
+        en_block = i18n_js.split("tr: {")[0]
+        tr_block = i18n_js.split("tr: {")[1]
+        for key in used_keys:
+            self.assertIn(f"{key}:", en_block, f"Missing EN translation for {key}")
+            self.assertIn(f"{key}:", tr_block, f"Missing TR translation for {key}")
+
+    def test_2000_bot_stress_simulation(self):
+        """Simulates 2,000 rapid requests across all pages, assets, and license API."""
+        routes = [
+            ("GET", "/", 200),
+            ("GET", "/app.html", 200),
+            ("GET", "/js/renderer.js", 200),
+            ("GET", "/js/studio.js", 200),
+            ("GET", "/js/i18n.js", 200),
+            ("GET", "/sitemap.xml", 200),
+            ("GET", "/robots.txt", 200),
+            ("GET", "/js/", 403),
+        ]
+        demo_payload = json.dumps({"license_key": "PRO-DEMO-2026"}).encode("utf-8")
+        bad_payload = json.dumps({"license_key": "WRONG-KEY"}).encode("utf-8")
+
+        for i in range(2000):
+            mod = i % 10
+            if mod < 8:
+                method, path, expected = routes[mod]
+                status, _, _ = dispatch_request(method, path)
+                self.assertEqual(status, expected)
+            elif mod == 8:
+                status, _, body = dispatch_request(
+                    "POST", "/api/verify-license", body=demo_payload, headers={"Content-Type": "application/json"}
+                )
+                self.assertEqual(status, 200)
+                self.assertTrue(json.loads(body.decode("utf-8"))["valid"])
+            else:
+                status, _, _ = dispatch_request(
+                    "POST", "/api/verify-license", body=bad_payload, headers={"Content-Type": "application/json"}
+                )
+                self.assertEqual(status, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

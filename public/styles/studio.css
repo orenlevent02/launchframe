@@ -7,11 +7,13 @@
 }
 
 .studio-topbar {
-  height: 56px;
-  padding: 0 18px;
+  min-height: 56px;
+  padding: 8px 18px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-elevated);
   flex-shrink: 0;
@@ -19,8 +21,9 @@
 
 .topbar-left, .topbar-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .status-pill {

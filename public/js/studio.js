@@ -424,6 +424,19 @@
     document.getElementById("export2xBtn")?.addEventListener("click", () => exportImage(2));
     document.getElementById("copyBtn")?.addEventListener("click", copyToClipboard);
 
+    document.getElementById("shareXBtn")?.addEventListener("click", () => {
+      const shareUrl = encodeURIComponent(window.location.origin || "https://launchframe-tan.vercel.app");
+      const text = encodeURIComponent("Just created a clean launch visual in seconds with LaunchFrame ✨");
+      window.open(`https://twitter.com/intent/tweet?text=${text}&url=${shareUrl}`, "_blank", "noopener");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        exportImage(LICENSE.isPro() ? 2 : 1);
+      }
+    });
+
     document.getElementById("resetBtn")?.addEventListener("click", () => {
       state = { ...PRESETS.DEFAULT_STATE };
       customLogoImage = null;

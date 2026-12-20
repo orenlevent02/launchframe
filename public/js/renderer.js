@@ -259,7 +259,7 @@
     return mc;
   }
 
-  function drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, shadowIntensity) {
+  function drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, shadowIntensity, borderRadius) {
     const rad = (Math.abs(tiltDeg) * Math.PI) / 180;
     const compressX = Math.cos(rad * 0.75);
     const warpedW = targetW * compressX;
@@ -273,7 +273,7 @@
     ctx.shadowBlur = Math.max(0, shadowIntensity * 0.85);
     ctx.shadowOffsetX = tiltDeg > 0 ? -12 : 12;
     ctx.shadowOffsetY = Math.max(0, shadowIntensity * 0.38);
-    roundRectPath(ctx, offsetX + 8, boxY + 8, warpedW - 16, targetH - 16, 16);
+    roundRectPath(ctx, offsetX + 8, boxY + 8, warpedW - 16, targetH - 16, Math.max(4, borderRadius || 16));
     ctx.fillStyle = "rgba(0,0,0,0.25)";
     ctx.fill();
     ctx.restore();
@@ -449,7 +449,7 @@
       const mockCanvas = buildMockupCanvas(image, targetW, targetH, state, exportScale);
 
       if (Math.abs(tiltDeg) >= 1) {
-        drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, state.shadowIntensity);
+        drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, state.shadowIntensity, state.borderRadius);
       } else {
         ctx.save();
         const shadowAlpha = Math.min(0.75, (state.shadowIntensity / 100) * 0.65);
