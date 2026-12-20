@@ -40,28 +40,32 @@
         <span>LaunchFrame</span>
       </a>
       <div class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="/app.html">Open Studio</a>
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#pricing" data-i18n="nav_pricing">Pricing</a>
+        <a href="/app.html" data-i18n="nav_studio">Open Studio</a>
       </div>
-      <div style="display:flex; gap:10px;">
-        <a href="/app.html" class="btn btn-primary">Launch Studio Free</a>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang-btn="en" class="active">EN</button>
+          <button type="button" data-lang-btn="tr">TR</button>
+        </div>
+        <a href="/app.html" class="btn btn-primary" data-i18n="nav_cta">Launch Studio Free</a>
       </div>
     </div>
   </nav>
 
   <header class="hero">
     <div class="container">
-      <div class="hero-pill">✨ Built for Indie Hackers, SaaS Founders &amp; Creators</div>
-      <h1>Turn raw screenshots into <span>launch-ready</span> visuals in seconds.</h1>
-      <p>
-        Paste any screenshot, wrap it in a crisp macOS or glass frame, add studio mesh gradients and headlines, and export for Product Hunt, X, and LinkedIn.
+      <div class="hero-pill" data-i18n="hero_pill">✨ Built for Indie Hackers, SaaS Founders &amp; Creators</div>
+      <h1><span data-i18n="hero_title_1" style="-webkit-text-fill-color:var(--text);background:none;">Turn raw screenshots into </span><span data-i18n="hero_title_span">launch-ready</span><span data-i18n="hero_title_2" style="-webkit-text-fill-color:var(--text);background:none;"> visuals in seconds.</span></h1>
+      <p data-i18n="hero_sub">
+        Paste any screenshot, wrap it in a crisp macOS, iPhone, or glass frame, add 3D tilt, studio mesh gradients and headlines, and export for Product Hunt, X, and LinkedIn.
       </p>
       <div class="hero-actions">
-        <a href="/app.html" class="btn btn-primary btn-lg">Open Studio Free — No Sign-Up</a>
-        <a href="#pricing" class="btn btn-secondary btn-lg">Get Pro Lifetime ($19)</a>
+        <a href="/app.html" class="btn btn-primary btn-lg" data-i18n="hero_btn_free">Open Studio Free — No Sign-Up</a>
+        <a href="#pricing" class="btn btn-secondary btn-lg" data-i18n="hero_btn_pro">Get Pro Lifetime ($19)</a>
       </div>
-      <div class="hero-note">100% private &amp; browser-based. Your screenshots never leave your device.</div>
+      <div class="hero-note" data-i18n="hero_note">100% private &amp; browser-based. Your screenshots never leave your device.</div>
 
       <div class="preview-wrap">
         <canvas id="heroPreviewCanvas"></canvas>
@@ -150,9 +154,18 @@
 
   <script src="/js/config.js"></script>
   <script src="/js/presets.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/renderer.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      if (window.LAUNCHFRAME_I18N) {
+        window.LAUNCHFRAME_I18N.applyTranslations();
+        document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            window.LAUNCHFRAME_I18N.setLang(btn.getAttribute("data-lang-btn"));
+          });
+        });
+      }
       const cfg = window.LAUNCHFRAME_CONFIG;
       const buyBtn = document.getElementById("heroBuyBtn");
       if (buyBtn) {

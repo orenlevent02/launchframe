@@ -20,19 +20,23 @@
       </a>
       <span id="proStatusBadge" class="status-pill free">FREE PLAN</span>
       <span id="dimBadge" class="dim-badge">1270 × 760px</span>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang-btn="en" class="active">EN</button>
+        <button type="button" data-lang-btn="tr">TR</button>
+      </div>
     </div>
 
     <div class="topbar-right">
       <input type="file" id="fileInput" accept="image/*" hidden />
-      <button type="button" id="uploadBtn" class="btn btn-secondary">Upload Image</button>
-      <button type="button" id="sampleBtn" class="btn btn-secondary">Sample UI</button>
-      <button type="button" id="copyBtn" class="btn btn-secondary">Copy</button>
+      <button type="button" id="uploadBtn" class="btn btn-secondary" data-i18n="btn_upload">Upload Image</button>
+      <button type="button" id="sampleBtn" class="btn btn-secondary" data-i18n="btn_sample">Sample UI</button>
+      <button type="button" id="copyBtn" class="btn btn-secondary" data-i18n="btn_copy">Copy</button>
       <select id="exportFormatSelect" aria-label="Export format" style="width:auto;padding:8px 10px;">
         <option value="image/png">PNG</option>
         <option value="image/webp">WebP</option>
       </select>
-      <button type="button" id="export1xBtn" class="btn btn-secondary">Export 1x</button>
-      <button type="button" id="export2xBtn" class="btn btn-primary">Export 2x HD</button>
+      <button type="button" id="export1xBtn" class="btn btn-secondary" data-i18n="btn_export_1x">Export 1x</button>
+      <button type="button" id="export2xBtn" class="btn btn-primary" data-i18n="btn_export_2x">Export 2x HD</button>
       <button type="button" id="openUpgradeBtn" class="btn btn-secondary" style="border-color: rgba(99,102,241,0.5);">Unlock Pro ($19)</button>
     </div>
   </header>
@@ -40,74 +44,78 @@
   <main class="studio-main">
     <aside class="sidebar">
       <div class="panel-group">
-        <div class="panel-title">Canvas &amp; Platform</div>
+        <div class="panel-title" data-i18n="sec_canvas">Canvas &amp; Platform</div>
         <div class="control-row">
-          <label class="control-label" for="canvasSizeSelect">Aspect Ratio</label>
+          <label class="control-label" for="canvasSizeSelect" data-i18n="lbl_aspect">Aspect Ratio</label>
           <select id="canvasSizeSelect"></select>
         </div>
         <div class="control-row">
-          <label class="control-label" for="frameSelect">Device / Window Frame</label>
+          <label class="control-label" for="frameSelect" data-i18n="lbl_frame">Device / Window Frame</label>
           <select id="frameSelect"></select>
         </div>
         <div class="control-row">
-          <label class="control-label" for="windowTitleInput">Browser URL / Title</label>
+          <label class="control-label" for="windowTitleInput" data-i18n="lbl_url">Browser URL / Title</label>
           <input type="text" id="windowTitleInput" placeholder="app.yoursaas.com" />
         </div>
       </div>
 
       <div class="panel-group">
-        <div class="panel-title">Background</div>
+        <div class="panel-title" data-i18n="sec_bg">Background</div>
         <div id="bgGrid" class="swatch-grid"></div>
         <div class="toggle-row" style="margin-top:4px;">
-          <span>Custom Solid Color</span>
+          <span data-i18n="lbl_custom_color">Custom Solid Color</span>
           <input type="color" id="customColorInput" style="width:36px;height:26px;border:none;background:none;cursor:pointer;" />
         </div>
       </div>
 
       <div class="panel-group">
-        <div class="panel-title">Geometry &amp; Lighting</div>
+        <div class="panel-title" data-i18n="sec_geo">Geometry &amp; 3D Lighting</div>
         <div class="control-row">
-          <div class="control-label"><span>Padding</span><span id="paddingVal" class="val">72px</span></div>
+          <div class="control-label"><span data-i18n="lbl_padding">Padding</span><span id="paddingVal" class="val">72px</span></div>
           <input type="range" id="paddingRange" min="16" max="160" step="4" />
         </div>
         <div class="control-row">
-          <div class="control-label"><span>Scale</span><span id="scaleVal" class="val">100%</span></div>
+          <div class="control-label"><span data-i18n="lbl_scale">Scale</span><span id="scaleVal" class="val">100%</span></div>
           <input type="range" id="scaleRange" min="60" max="115" step="1" />
         </div>
         <div class="control-row">
-          <div class="control-label"><span>Corner Radius</span><span id="radiusVal" class="val">16px</span></div>
+          <div class="control-label"><span data-i18n="lbl_radius">Corner Radius</span><span id="radiusVal" class="val">16px</span></div>
           <input type="range" id="radiusRange" min="0" max="36" step="2" />
         </div>
         <div class="control-row">
-          <div class="control-label"><span>Shadow Depth</span><span id="shadowVal" class="val">65%</span></div>
+          <div class="control-label"><span data-i18n="lbl_shadow">Shadow Depth</span><span id="shadowVal" class="val">65%</span></div>
           <input type="range" id="shadowRange" min="0" max="100" step="5" />
         </div>
+        <div class="control-row">
+          <div class="control-label"><span data-i18n="lbl_tilt">3D Perspective Tilt</span><span id="tiltVal" class="val">0°</span></div>
+          <input type="range" id="tiltRange" min="-18" max="18" step="1" />
+        </div>
         <div class="toggle-row">
-          <span>Film Grain / Noise</span>
+          <span data-i18n="lbl_noise">Film Grain / Noise</span>
           <input type="checkbox" id="noiseToggle" />
         </div>
         <div class="toggle-row">
-          <span>Glass Glare Reflection</span>
+          <span data-i18n="lbl_glare">Glass Glare Reflection</span>
           <input type="checkbox" id="glareToggle" />
         </div>
       </div>
 
       <div class="panel-group">
-        <div class="panel-title">Launch Copy Overlay</div>
+        <div class="panel-title" data-i18n="sec_copy">Launch Copy Overlay</div>
         <div class="control-row">
-          <label class="control-label" for="badgeTextInput">Pill Badge</label>
+          <label class="control-label" for="badgeTextInput" data-i18n="lbl_badge">Pill Badge</label>
           <input type="text" id="badgeTextInput" placeholder="✨ New v2.0 Release" />
         </div>
         <div class="control-row">
-          <label class="control-label" for="headlineInput">Headline</label>
+          <label class="control-label" for="headlineInput" data-i18n="lbl_headline">Headline</label>
           <input type="text" id="headlineInput" placeholder="Ship faster with..." />
         </div>
         <div class="control-row">
-          <label class="control-label" for="subheadlineInput">Subheadline</label>
+          <label class="control-label" for="subheadlineInput" data-i18n="lbl_subheadline">Subheadline</label>
           <input type="text" id="subheadlineInput" placeholder="Optional subtitle" />
         </div>
         <div class="control-row">
-          <label class="control-label" for="textColorModeSelect">Text Contrast</label>
+          <label class="control-label" for="textColorModeSelect" data-i18n="lbl_contrast">Text Contrast</label>
           <select id="textColorModeSelect">
             <option value="auto">Auto (Adaptive)</option>
             <option value="light">Light (#FFFFFF)</option>
@@ -116,18 +124,30 @@
         </div>
       </div>
 
-      <button type="button" id="resetBtn" class="btn btn-secondary" style="width:100%;">Reset Settings</button>
+      <div class="panel-group">
+        <div class="panel-title" data-i18n="sec_brand">Pro Custom Branding</div>
+        <div class="control-row">
+          <label class="control-label" for="customBrandTextInput" data-i18n="lbl_brand_text">Brand Name (Replaces Watermark)</label>
+          <input type="text" id="customBrandTextInput" placeholder="yourbrand.com" />
+        </div>
+        <input type="file" id="logoFileInput" accept="image/*" hidden />
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="uploadLogoBtn" class="btn btn-secondary" style="flex:1;font-size:12px;padding:8px 10px;" data-i18n="btn_upload_logo">Upload Brand Logo (Pro)</button>
+          <button type="button" id="clearLogoBtn" class="btn btn-secondary" style="font-size:12px;padding:8px 10px;" data-i18n="btn_clear_logo">Clear</button>
+        </div>
+      </div>
+
+      <button type="button" id="resetBtn" class="btn btn-secondary" style="width:100%;" data-i18n="btn_reset">Reset Settings</button>
     </aside>
 
     <section id="canvasViewport" class="viewport">
       <div class="canvas-frame">
         <canvas id="studioCanvas"></canvas>
       </div>
-      <div class="viewport-hint">Tip: Drag &amp; drop any PNG/JPG here or press <strong>Cmd+V / Ctrl+V</strong> to paste from clipboard.</div>
+      <div class="viewport-hint" data-i18n="viewport_hint">Tip: Drag &amp; drop any PNG/JPG here or press Cmd+V / Ctrl+V to paste from clipboard.</div>
     </section>
   </main>
 
-  <!-- Pro Upgrade & License Activation Modal -->
   <div id="proModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -135,7 +155,7 @@
         <button type="button" id="closeModalBtn" class="modal-close">&times;</button>
       </div>
       <p id="proModalSubtitle" style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
-        Unlock 2x / 4K Retina exports, zero watermark, and all future frames with a one-time $19 lifetime license.
+        Unlock 2x / 4K Retina exports, custom brand logo, and zero watermark with a one-time $19 lifetime license.
       </p>
 
       <a id="buyProLink" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;margin-bottom:18px;">
@@ -162,6 +182,7 @@
 
   <script src="/js/config.js"></script>
   <script src="/js/presets.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/license.js"></script>
   <script src="/js/renderer.js"></script>
   <script src="/js/studio.js"></script>

@@ -93,6 +93,8 @@ window.LAUNCHFRAME_PRESETS = {
   FRAMES: [
     { id: "macos-dark", label: "macOS Dark" },
     { id: "macos-light", label: "macOS Light" },
+    { id: "iphone-dark", label: "iPhone 16 Pro (Dark)" },
+    { id: "iphone-light", label: "iPhone 16 Pro (Silver)" },
     { id: "glass", label: "Glass Bezel" },
     { id: "none", label: "Clean (No Frame)" },
   ],
@@ -107,6 +109,7 @@ window.LAUNCHFRAME_PRESETS = {
     borderRadius: 16,
     shadowIntensity: 65,
     scale: 100,
+    tiltAngle: 0,
     showNoise: true,
     showGlare: true,
     headline: "",
@@ -114,5 +117,7 @@ window.LAUNCHFRAME_PRESETS = {
     badgeText: "",
     textColorMode: "auto",
     textColor: "#ffffff",
+    customBrandText: "",
+    customLogoDataUrl: "",
   },
 };

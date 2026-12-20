@@ -1,5 +1,6 @@
 /**
  * High-DPI Canvas2D Rendering Engine for LaunchFrame
+ * Supports macOS, iPhone 16 Pro, Glass frames, 3D perspective tilt, and Pro custom branding.
  */
 (function () {
   let noisePatternCanvas = null;
@@ -17,7 +18,7 @@
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v;
-      data[i + 3] = 14; // subtle grain
+      data[i + 3] = 14;
     }
     ctx.putImageData(imgData, 0, 0);
     noisePatternCanvas = c;
@@ -59,7 +60,6 @@
       return;
     }
 
-    // Base linear gradient
     const angleRad = ((bg.angle || 135) * Math.PI) / 180;
     const x1 = width / 2 - (Math.cos(angleRad) * width) / 2;
     const y1 = height / 2 - (Math.sin(angleRad) * height) / 2;
@@ -73,7 +73,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Add soft radial mesh blooms for mesh presets
     if (bg.type === "mesh" && bg.colors.length >= 3) {
       const blooms = [
         { cx: width * 0.2, cy: height * 0.25, r: width * 0.55, color: bg.colors[2] },
@@ -140,9 +139,218 @@
     return { width: 1270, height: 760 };
   }
 
+  /**
+   * Draws the framed mockup onto an isolated offscreen canvas so 3D tilt can warp it cleanly
+   */
+  function buildMockupCanvas(image, targetW, targetH, state, exportScale) {
+    const mc = document.createElement("canvas");
+    mc.width = Math.max(1, Math.round(targetW * exportScale));
+    mc.height = Math.max(1, Math.round(targetH * exportScale));
+    const mctx = mc.getContext("2d");
+    mctx.imageSmoothingEnabled = true;
+    mctx.imageSmoothingQuality = "high";
+    mctx.scale(exportScale, exportScale);
+
+    const isMac = state.frame === "macos-dark" || state.frame === "macos-light";
+    const isIphone = state.frame === "iphone-dark" || state.frame === "iphone-light";
+    const isGlass = state.frame === "glass";
+
+    const barH = isMac ? 38 : 0;
+    const bezel = isGlass ? 12 : isIphone ? 14 : 0;
+    const radius = isIphone ? Math.max(28, Math.min(44, state.borderRadius + 16)) : state.borderRadius;
+
+    mctx.save();
+    roundRectPath(mctx, 0, 0, targetW, targetH, radius);
+    if (isGlass) {
+      mctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+    } else if (state.frame === "macos-light" || state.frame === "iphone-light") {
+      mctx.fillStyle = state.frame === "iphone-light" ? "#e2e8f0" : "#ffffff";
+    } else {
+      mctx.fillStyle = isIphone ? "#14161f" : "#111318";
+    }
+    mctx.fill();
+    mctx.clip();
+
+    if (isMac) {
+      const isDark = state.frame === "macos-dark";
+      mctx.fillStyle = isDark ? "#1c1e26" : "#f1f5f9";
+      mctx.fillRect(0, 0, targetW, barH);
+
+      const dotY = barH / 2;
+      ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => {
+        mctx.beginPath();
+        mctx.arc(18 + i * 18, dotY, 5.5, 0, Math.PI * 2);
+        mctx.fillStyle = col;
+        mctx.fill();
+      });
+
+      if (state.windowTitle) {
+        mctx.font = "500 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+        const titleW = Math.min(targetW * 0.45, Math.max(140, mctx.measureText(state.windowTitle).width + 32));
+        const pillX = targetW / 2 - titleW / 2;
+        roundRectPath(mctx, pillX, 8, titleW, barH - 16, 6);
+        mctx.fillStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
+        mctx.fill();
+
+        mctx.fillStyle = isDark ? "rgba(255,255,255,0.55)" : "rgba(15,23,42,0.6)";
+        mctx.textAlign = "center";
+        mctx.textBaseline = "middle";
+        mctx.fillText(state.windowTitle, targetW / 2, dotY + 0.5, titleW - 16);
+      }
+
+      mctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
+      mctx.fillRect(0, barH - 1, targetW, 1);
+    }
+
+    const imgX = bezel;
+    const imgY = barH + bezel;
+    const imgW = targetW - bezel * 2;
+    const imgH = targetH - barH - bezel * 2;
+
+    if (isGlass || isIphone) {
+      mctx.save();
+      roundRectPath(mctx, imgX, imgY, imgW, imgH, Math.max(8, radius - bezel + 2));
+      mctx.clip();
+      mctx.drawImage(image, imgX, imgY, imgW, imgH);
+      mctx.restore();
+    } else {
+      mctx.drawImage(image, imgX, imgY, imgW, imgH);
+    }
+
+    if (isIphone) {
+      // Dynamic Island pill at top center
+      const diW = Math.min(96, imgW * 0.28);
+      const diH = 20;
+      roundRectPath(mctx, targetW / 2 - diW / 2, bezel + 8, diW, diH, diH / 2);
+      mctx.fillStyle = "#09090b";
+      mctx.fill();
+
+      // Home indicator bar at bottom
+      const hiW = Math.min(110, imgW * 0.34);
+      roundRectPath(mctx, targetW / 2 - hiW / 2, targetH - bezel - 10, hiW, 4, 2);
+      mctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      mctx.fill();
+    }
+
+    if (state.showGlare) {
+      const glare = mctx.createLinearGradient(0, 0, targetW * 0.65, targetH * 0.65);
+      glare.addColorStop(0, "rgba(255, 255, 255, 0.10)");
+      glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
+      glare.addColorStop(1, "rgba(255, 255, 255, 0)");
+      mctx.fillStyle = glare;
+      mctx.fillRect(0, 0, targetW, targetH);
+    }
+
+    mctx.restore();
+
+    // Outer 1px titanium/glass border
+    mctx.save();
+    roundRectPath(mctx, 0.5, 0.5, targetW - 1, targetH - 1, radius);
+    mctx.strokeStyle =
+      state.frame === "macos-light"
+        ? "rgba(15, 23, 42, 0.14)"
+        : state.frame === "iphone-light"
+        ? "rgba(148, 163, 184, 0.7)"
+        : "rgba(255, 255, 255, 0.20)";
+    mctx.lineWidth = isIphone ? 2 : 1;
+    mctx.stroke();
+    mctx.restore();
+
+    return mc;
+  }
+
+  function drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, shadowIntensity) {
+    const rad = (Math.abs(tiltDeg) * Math.PI) / 180;
+    const compressX = Math.cos(rad * 0.75);
+    const warpedW = targetW * compressX;
+    const offsetX = boxX + (targetW - warpedW) / 2;
+    const maxScaleDelta = Math.sin(rad) * 0.14;
+
+    // Soft directional shadow behind tilted mockup
+    ctx.save();
+    const shadowAlpha = Math.min(0.65, (shadowIntensity / 100) * 0.55);
+    ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
+    ctx.shadowBlur = Math.max(0, shadowIntensity * 0.85);
+    ctx.shadowOffsetX = tiltDeg > 0 ? -12 : 12;
+    ctx.shadowOffsetY = Math.max(0, shadowIntensity * 0.38);
+    roundRectPath(ctx, offsetX + 8, boxY + 8, warpedW - 16, targetH - 16, 16);
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fill();
+    ctx.restore();
+
+    // Vertical strip perspective projection
+    const stripW = 2;
+    const srcW = mockCanvas.width;
+    const srcH = mockCanvas.height;
+    const steps = Math.ceil(warpedW / stripW);
+
+    for (let i = 0; i < steps; i++) {
+      const t = i / Math.max(1, steps - 1);
+      const signedT = tiltDeg >= 0 ? t : 1 - t;
+      const scaleY = 1 + maxScaleDelta * (0.5 - signedT);
+      const sliceH = targetH * scaleY;
+      const sliceY = boxY + (targetH - sliceH) / 2;
+
+      const sx = Math.min(srcW - 1, Math.floor(t * srcW));
+      const sw = Math.max(1, Math.ceil(srcW / steps));
+      const dx = offsetX + i * stripW;
+
+      ctx.drawImage(mockCanvas, sx, 0, sw, srcH, dx, sliceY, stripW + 0.6, sliceH);
+    }
+  }
+
+  function drawBrandOrWatermark(ctx, width, height, state, options) {
+    const isPro = Boolean(options.isPro);
+    const logoImg = options.customLogoImage || null;
+    const brandText = (state.customBrandText || "").trim();
+
+    // Pro user with no custom brand -> zero watermark
+    if (isPro && !logoImg && !brandText) {
+      return;
+    }
+
+    const label = isPro
+      ? brandText
+      : (window.LAUNCHFRAME_CONFIG && window.LAUNCHFRAME_CONFIG.WATERMARK_TEXT) || "Made with LaunchFrame";
+
+    ctx.save();
+    ctx.font = "600 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+    const textW = label ? ctx.measureText(label).width : 0;
+    const logoSize = logoImg ? 18 : 0;
+    const gap = logoImg && label ? 8 : 0;
+    const pw = Math.max(32, textW + logoSize + gap + 22);
+    const ph = 28;
+    const px = width - pw - 18;
+    const py = height - ph - 16;
+
+    roundRectPath(ctx, px, py, pw, ph, 14);
+    ctx.fillStyle = "rgba(9, 9, 11, 0.72)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    let cursorX = px + 11;
+    if (logoImg) {
+      ctx.save();
+      roundRectPath(ctx, cursorX, py + 5, logoSize, logoSize, 4);
+      ctx.clip();
+      ctx.drawImage(logoImg, cursorX, py + 5, logoSize, logoSize);
+      ctx.restore();
+      cursorX += logoSize + gap;
+    }
+
+    if (label) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, cursorX, py + ph / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+
   function renderToCanvas(canvas, image, state, options = {}) {
     const exportScale = options.exportScale || 1;
-    const isPro = Boolean(options.isPro);
     const { width, height } = getCanvasDimensions(state, image);
 
     canvas.width = Math.round(width * exportScale);
@@ -166,7 +374,7 @@
       }
     }
 
-    // 3. Optional Header (Badge + Headline + Subheadline)
+    // 3. Optional Header
     let topOffset = 0;
     const hasHeader = Boolean(state.headline || state.subheadline || state.badgeText);
     if (hasHeader) {
@@ -220,9 +428,10 @@
       const availH = Math.max(120, height - Math.max(pad, topOffset) - pad);
 
       const isMac = state.frame === "macos-dark" || state.frame === "macos-light";
+      const isIphone = state.frame === "iphone-dark" || state.frame === "iphone-light";
       const isGlass = state.frame === "glass";
       const barH = isMac ? 38 : 0;
-      const bezel = isGlass ? 12 : 0;
+      const bezel = isGlass ? 12 : isIphone ? 14 : 0;
 
       const imgAspect = image.width / image.height;
       let targetW = availW * (state.scale / 100);
@@ -236,157 +445,43 @@
 
       const boxX = (width - targetW) / 2;
       const boxY = Math.max(pad, topOffset) + (availH - targetH) / 2;
-      const radius = state.borderRadius;
+      const tiltDeg = Number(state.tiltAngle || 0);
+      const mockCanvas = buildMockupCanvas(image, targetW, targetH, state, exportScale);
 
-      // Drop shadow
-      ctx.save();
-      const shadowAlpha = Math.min(0.75, (state.shadowIntensity / 100) * 0.65);
-      ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
-      ctx.shadowBlur = Math.max(0, state.shadowIntensity * 0.9);
-      ctx.shadowOffsetY = Math.max(0, state.shadowIntensity * 0.35);
-
-      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
-      if (isGlass) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
-      } else if (state.frame === "macos-light") {
-        ctx.fillStyle = "#ffffff";
+      if (Math.abs(tiltDeg) >= 1) {
+        drawWith3DTilt(ctx, mockCanvas, boxX, boxY, targetW, targetH, tiltDeg, state.shadowIntensity);
       } else {
-        ctx.fillStyle = "#111318";
-      }
-      ctx.fill();
-      ctx.restore();
-
-      // Clip outer mockup box
-      ctx.save();
-      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
-      ctx.clip();
-
-      // Draw macOS top bar if selected
-      if (isMac) {
-        const isDark = state.frame === "macos-dark";
-        ctx.fillStyle = isDark ? "#1c1e26" : "#f1f5f9";
-        ctx.fillRect(boxX, boxY, targetW, barH);
-
-        // Traffic lights
-        const dotY = boxY + barH / 2;
-        const dots = ["#ff5f57", "#febc2e", "#28c840"];
-        dots.forEach((col, i) => {
-          ctx.beginPath();
-          ctx.arc(boxX + 18 + i * 18, dotY, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-        });
-
-        // Window title / URL pill
-        if (state.windowTitle) {
-          ctx.font = "500 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
-          const titleW = Math.min(targetW * 0.45, Math.max(140, ctx.measureText(state.windowTitle).width + 32));
-          const pillX = boxX + targetW / 2 - titleW / 2;
-          const pillY = boxY + 8;
-          roundRectPath(ctx, pillX, pillY, titleW, barH - 16, 6);
-          ctx.fillStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
-          ctx.fill();
-
-          ctx.fillStyle = isDark ? "rgba(255,255,255,0.55)" : "rgba(15,23,42,0.6)";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(state.windowTitle, boxX + targetW / 2, dotY + 0.5, titleW - 16);
-        }
-
-        // Bottom hairline
-        ctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
-        ctx.fillRect(boxX, boxY + barH - 1, targetW, 1);
-      }
-
-      // Draw user screenshot
-      const imgX = boxX + bezel;
-      const imgY = boxY + barH + bezel;
-      const imgW = targetW - bezel * 2;
-      const imgH = targetH - barH - bezel * 2;
-
-      if (isGlass) {
         ctx.save();
-        roundRectPath(ctx, imgX, imgY, imgW, imgH, Math.max(4, radius - 6));
-        ctx.clip();
-        ctx.drawImage(image, imgX, imgY, imgW, imgH);
+        const shadowAlpha = Math.min(0.75, (state.shadowIntensity / 100) * 0.65);
+        ctx.shadowColor = `rgba(0, 0, 0, ${shadowAlpha})`;
+        ctx.shadowBlur = Math.max(0, state.shadowIntensity * 0.9);
+        ctx.shadowOffsetY = Math.max(0, state.shadowIntensity * 0.35);
+        ctx.drawImage(mockCanvas, boxX, boxY, targetW, targetH);
         ctx.restore();
-      } else {
-        ctx.drawImage(image, imgX, imgY, imgW, imgH);
       }
-
-      // Subtle diagonal glass glare
-      if (state.showGlare) {
-        const glare = ctx.createLinearGradient(boxX, boxY, boxX + targetW * 0.65, boxY + targetH * 0.65);
-        glare.addColorStop(0, "rgba(255, 255, 255, 0.10)");
-        glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
-        glare.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = glare;
-        ctx.fillRect(boxX, boxY, targetW, targetH);
-      }
-
-      ctx.restore();
-
-      // Crisp outer 1px border
-      ctx.save();
-      roundRectPath(ctx, boxX, boxY, targetW, targetH, radius);
-      ctx.strokeStyle =
-        state.frame === "macos-light"
-          ? "rgba(15, 23, 42, 0.14)"
-          : "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.restore();
     }
 
-    // 5. Free tier watermark (removed when Pro is active)
-    if (!isPro) {
-      const text = (window.LAUNCHFRAME_CONFIG && window.LAUNCHFRAME_CONFIG.WATERMARK_TEXT) || "Made with LaunchFrame";
-      ctx.save();
-      ctx.font = "600 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
-      const tw = ctx.measureText(text).width;
-      const pw = tw + 22;
-      const ph = 26;
-      const px = width - pw - 18;
-      const py = height - ph - 16;
-
-      roundRectPath(ctx, px, py, pw, ph, 13);
-      ctx.fillStyle = "rgba(9, 9, 11, 0.68)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
-      ctx.restore();
-    }
+    // 5. Pro Custom Brand or Free Watermark
+    drawBrandOrWatermark(ctx, width, height, state, options);
 
     ctx.restore();
     return { width, height };
   }
 
-  /**
-   * Generates a crisp synthetic SaaS dashboard image so users can test immediately
-   */
   function generateSampleDashboard() {
     const c = document.createElement("canvas");
     c.width = 1120;
     c.height = 680;
     const ctx = c.getContext("2d");
 
-    // Dark dashboard background
     ctx.fillStyle = "#0b0f19";
     ctx.fillRect(0, 0, c.width, c.height);
 
-    // Sidebar
     ctx.fillStyle = "#111827";
     ctx.fillRect(0, 0, 220, c.height);
     ctx.fillStyle = "rgba(255,255,255,0.06)";
     ctx.fillRect(219, 0, 1, c.height);
 
-    // Logo in sidebar
     roundRectPath(ctx, 24, 24, 28, 28, 8);
     ctx.fillStyle = "#6366f1";
     ctx.fill();
@@ -394,7 +489,6 @@
     ctx.font = "700 16px Inter, sans-serif";
     ctx.fillText("PulseMetrics", 64, 44);
 
-    // Sidebar nav items
     const navItems = ["Overview", "Revenue MRR", "Customers", "Funnels", "Experiments", "Settings"];
     navItems.forEach((item, i) => {
       const y = 96 + i * 44;
@@ -408,16 +502,14 @@
       ctx.fillText(item, 32, y + 6);
     });
 
-    // Header
     ctx.fillStyle = "#f9fafb";
     ctx.font = "700 22px Inter, sans-serif";
     ctx.fillText("Revenue & Growth Overview", 256, 48);
 
     ctx.fillStyle = "#9ca3af";
     ctx.font = "400 13px Inter, sans-serif";
-    ctx.fillText("Last 30 days • Real-time Stripe & Lemon Squeezy sync", 256, 72);
+    ctx.fillText("Last 30 days • Real-time Stripe & Gumroad sync", 256, 72);
 
-    // 3 KPI Cards
     const kpis = [
       { label: "Monthly Recurring Revenue", val: "$48,920", delta: "+24.8%", color: "#10b981" },
       { label: "Active Paid Users", val: "1,842", delta: "+18.2%", color: "#10b981" },
@@ -446,7 +538,6 @@
       ctx.fillText(k.delta + " vs last mo", x + 20, y + 98);
     });
 
-    // Main Chart Card
     roundRectPath(ctx, 256, 244, 808, 396, 14);
     ctx.fillStyle = "#111827";
     ctx.fill();
@@ -457,7 +548,6 @@
     ctx.font = "600 16px Inter, sans-serif";
     ctx.fillText("Net New MRR Trajectory", 284, 282);
 
-    // Chart grid + area curve
     const chartX = 290;
     const chartY = 320;
     const chartW = 740;
@@ -481,7 +571,6 @@
     ctx.lineWidth = 3.5;
     ctx.stroke();
 
-    // Fill area under curve
     ctx.lineTo(chartX + chartW, chartY + chartH);
     ctx.lineTo(chartX, chartY + chartH);
     ctx.closePath();

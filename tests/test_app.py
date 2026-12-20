@@ -65,12 +65,15 @@ class TestLaunchFrameApp(unittest.TestCase):
         self.assertIn("studioCanvas", html)
         self.assertIn("exportFormatSelect", html)
         self.assertIn("textColorModeSelect", html)
+        self.assertIn("tiltRange", html)
+        self.assertIn("uploadLogoBtn", html)
         self.assertIn("export2xBtn", html)
 
     def test_static_assets_load(self):
         for path in [
             "/js/config.js",
             "/js/presets.js",
+            "/js/i18n.js",
             "/js/license.js",
             "/js/renderer.js",
             "/js/studio.js",
@@ -135,6 +138,14 @@ class TestLaunchFrameApp(unittest.TestCase):
         self.assertGreater(len(referenced_ids), 10)
         for dom_id in referenced_ids:
             self.assertIn(f'id="{dom_id}"', html, f"Missing id={dom_id} in app.html")
+
+    def test_iphone_frames_and_3d_tilt_present(self):
+        _, _, presets_body = dispatch_request("GET", "/js/presets.js")
+        presets_js = presets_body.decode("utf-8")
+        self.assertIn("iphone-dark", presets_js)
+        self.assertIn("iphone-light", presets_js)
+        _, _, renderer_body = dispatch_request("GET", "/js/renderer.js")
+        self.assertIn("drawWith3DTilt", renderer_body.decode("utf-8"))
 
 
 if __name__ == "__main__":

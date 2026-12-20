@@ -2,11 +2,12 @@
  * LaunchFrame Studio Interactive Controller
  */
 (function () {
-  const { PRESETS, RENDERER, LICENSE, CONFIG } = {
+  const { PRESETS, RENDERER, LICENSE, CONFIG, I18N } = {
     PRESETS: window.LAUNCHFRAME_PRESETS,
     RENDERER: window.LAUNCHFRAME_RENDERER,
     LICENSE: window.LAUNCHFRAME_LICENSE,
     CONFIG: window.LAUNCHFRAME_CONFIG,
+    I18N: window.LAUNCHFRAME_I18N,
   };
 
   const STATE_STORAGE_KEY = "launchframe_studio_state_v1";
@@ -32,6 +33,7 @@
 
   let state = loadSavedState();
   let activeImage = null;
+  let customLogoImage = null;
 
   const els = {};
 
@@ -53,6 +55,7 @@
     const dims = RENDERER.renderToCanvas(els.canvas, activeImage, state, {
       exportScale: previewDpr,
       isPro,
+      customLogoImage,
     });
     els.canvas.classList.toggle("transparent-preview", state.backgroundId === "transparent");
     if (els.dimBadge) {
@@ -75,7 +78,7 @@
     }
   }
 
-  function loadImageFromFile(file) {
+  function loadImageFromFile(file, onLoaded) {
     if (!file || !file.type.startsWith("image/")) {
       showToast("Please drop a valid PNG, JPG, or WebP image.", true);
       return;
@@ -87,17 +90,21 @@
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
-      img.onload = () => {
-        activeImage = img;
-        render();
-        showToast("Screenshot loaded!");
-      };
-      img.onerror = () => {
-        showToast("Could not decode image file.", true);
-      };
+      img.onload = () => onLoaded(img, e.target.result);
+      img.onerror = () => showToast("Could not decode image file.", true);
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
+  }
+
+  function restoreCustomLogo() {
+    if (!state.customLogoDataUrl) return;
+    const img = new Image();
+    img.onload = () => {
+      customLogoImage = img;
+      render();
+    };
+    img.src = state.customLogoDataUrl;
   }
 
   function loadSample() {
@@ -122,6 +129,7 @@
     RENDERER.renderToCanvas(offscreen, activeImage, state, {
       exportScale: scaleFactor,
       isPro,
+      customLogoImage,
     });
 
     const ext = format === "image/webp" ? "webp" : "png";
@@ -140,6 +148,7 @@
     RENDERER.renderToCanvas(offscreen, activeImage, state, {
       exportScale: scaleFactor,
       isPro,
+      customLogoImage,
     });
 
     try {
@@ -192,6 +201,15 @@
   function bindControls() {
     els.canvas = document.getElementById("studioCanvas");
     els.dimBadge = document.getElementById("dimBadge");
+
+    if (I18N) {
+      I18N.applyTranslations();
+      document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          I18N.setLang(btn.getAttribute("data-lang-btn"));
+        });
+      });
+    }
 
     const sizeSel = document.getElementById("canvasSizeSelect");
     if (sizeSel) {
@@ -250,13 +268,14 @@
       { id: "radiusRange", key: "borderRadius", label: "radiusVal", suffix: "px" },
       { id: "shadowRange", key: "shadowIntensity", label: "shadowVal", suffix: "%" },
       { id: "scaleRange", key: "scale", label: "scaleVal", suffix: "%" },
+      { id: "tiltRange", key: "tiltAngle", label: "tiltVal", suffix: "°" },
     ];
     ranges.forEach((r) => {
       const input = document.getElementById(r.id);
       const valEl = document.getElementById(r.label);
       if (!input) return;
-      input.value = state[r.key];
-      if (valEl) valEl.textContent = state[r.key] + r.suffix;
+      input.value = state[r.key] ?? 0;
+      if (valEl) valEl.textContent = (state[r.key] ?? 0) + r.suffix;
       input.addEventListener("input", (e) => {
         state[r.key] = Number(e.target.value);
         if (valEl) valEl.textContent = state[r.key] + r.suffix;
@@ -297,12 +316,64 @@
       });
     });
 
+    // Pro Custom Branding
+    const brandInput = document.getElementById("customBrandTextInput");
+    if (brandInput) {
+      brandInput.value = state.customBrandText || "";
+      brandInput.addEventListener("input", (e) => {
+        if (!LICENSE.isPro()) {
+          e.target.value = "";
+          openProModal("Custom brand watermark requires LaunchFrame Pro.");
+          return;
+        }
+        state.customBrandText = e.target.value;
+        render();
+      });
+    }
+
+    const logoInput = document.getElementById("logoFileInput");
+    const uploadLogoBtn = document.getElementById("uploadLogoBtn");
+    if (uploadLogoBtn && logoInput) {
+      uploadLogoBtn.addEventListener("click", () => {
+        if (!LICENSE.isPro()) {
+          openProModal("Uploading your own brand logo requires LaunchFrame Pro.");
+          return;
+        }
+        logoInput.click();
+      });
+      logoInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadImageFromFile(e.target.files[0], (img, dataUrl) => {
+            customLogoImage = img;
+            state.customLogoDataUrl = dataUrl;
+            render();
+            showToast("Custom brand logo applied!");
+          });
+        }
+      });
+    }
+
+    document.getElementById("clearLogoBtn")?.addEventListener("click", () => {
+      customLogoImage = null;
+      state.customLogoDataUrl = "";
+      state.customBrandText = "";
+      if (brandInput) brandInput.value = "";
+      render();
+      showToast("Custom branding cleared.");
+    });
+
     const fileInput = document.getElementById("fileInput");
     const uploadBtn = document.getElementById("uploadBtn");
     if (uploadBtn && fileInput) {
       uploadBtn.addEventListener("click", () => fileInput.click());
       fileInput.addEventListener("change", (e) => {
-        if (e.target.files && e.target.files[0]) loadImageFromFile(e.target.files[0]);
+        if (e.target.files && e.target.files[0]) {
+          loadImageFromFile(e.target.files[0], (img) => {
+            activeImage = img;
+            render();
+            showToast("Screenshot loaded!");
+          });
+        }
       });
     }
 
@@ -325,7 +396,11 @@
         e.preventDefault();
         viewport.classList.remove("drag-over");
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          loadImageFromFile(e.dataTransfer.files[0]);
+          loadImageFromFile(e.dataTransfer.files[0], (img) => {
+            activeImage = img;
+            render();
+            showToast("Screenshot loaded!");
+          });
         }
       });
     }
@@ -335,7 +410,11 @@
       if (!items) return;
       for (const item of items) {
         if (item.type.startsWith("image/")) {
-          loadImageFromFile(item.getAsFile());
+          loadImageFromFile(item.getAsFile(), (img) => {
+            activeImage = img;
+            render();
+            showToast("Screenshot pasted!");
+          });
           break;
         }
       }
@@ -347,6 +426,7 @@
 
     document.getElementById("resetBtn")?.addEventListener("click", () => {
       state = { ...PRESETS.DEFAULT_STATE };
+      customLogoImage = null;
       localStorage.removeItem(STATE_STORAGE_KEY);
       bindResetValues();
       render();
@@ -412,17 +492,21 @@
     document.getElementById("shadowVal").textContent = state.shadowIntensity + "%";
     document.getElementById("scaleRange").value = state.scale;
     document.getElementById("scaleVal").textContent = state.scale + "%";
+    document.getElementById("tiltRange").value = state.tiltAngle || 0;
+    document.getElementById("tiltVal").textContent = (state.tiltAngle || 0) + "°";
     document.getElementById("noiseToggle").checked = state.showNoise;
     document.getElementById("glareToggle").checked = state.showGlare;
     document.getElementById("windowTitleInput").value = state.windowTitle;
     document.getElementById("badgeTextInput").value = state.badgeText;
     document.getElementById("headlineInput").value = state.headline;
     document.getElementById("subheadlineInput").value = state.subheadline;
+    document.getElementById("customBrandTextInput").value = state.customBrandText || "";
     buildBackgroundSwatches();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     bindControls();
+    restoreCustomLogo();
     loadSample();
   });
 })();
